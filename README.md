@@ -29,6 +29,7 @@ This wrapper enables seamless integration of interactive video players into Angu
     - [With Cue Points](#with-cue-points)
     - [With Translations](#with-translations)
     - [With Analytics Events](#with-analytics-events)
+    - [With Live Session Sync](#with-live-session-sync)
     - [Mounting to an External Element](#mounting-to-an-external-element)
   - [API Reference](#api-reference)
     - [Inputs](#inputs)
@@ -156,6 +157,110 @@ export class AnalyticsExampleComponent {
 }
 ```
 
+### With Live Session Sync
+
+Pass a core live-sync configuration and decision persistence adapter to the player. The
+wrapper emits typed live-session events and provides `syncToLive()` for recovery. Use
+`decisionAdapterType="localStorage"` or `"memory"` for a built-in adapter, or provide a
+custom adapter such as `RemoteApiDecisionAdapter`:
+
+```typescript
+import { Component } from '@angular/core';
+import {
+  InteractiveVideoComponent,
+  RemoteApiDecisionAdapter,
+  WebSocketSyncTransport,
+  type LiveSyncConfig,
+  type LiveSyncEvent,
+  type LiveSyncStatusEvent,
+} from '@interactive-video-labs/angular';
+import type { LiveRoomState } from '@interactive-video-labs/angular';
+
+type LivePayload<T extends LiveSyncEvent['type']> = Extract<LiveSyncEvent, { type: T }>['payload'];
+
+@Component({
+  selector: 'app-live-session',
+  standalone: true,
+  imports: [InteractiveVideoComponent],
+  template: `
+    <iv-interactive-video
+      videoUrl="https://example.com/session.mp4"
+      [liveSync]="liveSync"
+      [decisionAdapter]="decisionAdapter"
+      (roomStateChange)="onRoomState($event)"
+      (playbackSync)="onPlaybackSync($event)"
+      (pollTally)="onPollTally($event)"
+      (analyticsUpdate)="onAnalyticsUpdate($event)"
+      (cueTriggered)="onCueTriggered($event)"
+      (nodeEntered)="onNodeEntered($event)"
+      (presenceUpdate)="onPresenceUpdate($event)"
+      (syncStateChange)="onSyncState($event)"
+    ></iv-interactive-video>
+  `,
+})
+export class LiveSessionComponent {
+  liveSync: LiveSyncConfig = {
+    adapter: new WebSocketSyncTransport({
+      url: 'wss://live.example.com/sessions',
+      roomId: 'workshop-123',
+      clientId: 'student-456',
+    }),
+    role: 'participant',
+    driftToleranceSeconds: 0.75,
+  };
+
+  decisionAdapter = new RemoteApiDecisionAdapter({
+    baseUrl: 'https://api.example.com',
+    sessionId: 'workshop-123',
+    userId: 'student-456',
+  });
+
+  onRoomState(state: LiveRoomState): void {
+    console.log('Room hydrated:', state);
+  }
+
+  onPlaybackSync(sync: LivePayload<'playback:sync'>): void {
+    console.log('Playback synchronized:', sync);
+  }
+
+  onPollTally(tally: LivePayload<'poll:tally'>): void {
+    console.log('Poll tally:', tally);
+  }
+
+  onAnalyticsUpdate(update: LivePayload<'analytics:updated'>): void {
+    console.log('Live analytics:', update);
+  }
+
+  onCueTriggered(cue: LivePayload<'cue:triggered'>): void {
+    console.log('Cue triggered:', cue);
+  }
+
+  onNodeEntered(node: LivePayload<'node:entered'>): void {
+    console.log('Node entered:', node);
+  }
+
+  onPresenceUpdate(presence: LivePayload<'presence:update'>): void {
+    console.log('Presence changed:', presence);
+  }
+
+  onSyncState(status: LiveSyncStatusEvent): void {
+    console.log('Sync status:', status);
+  }
+}
+```
+
+Call the component API from a template reference for manual recovery:
+
+```html
+<iv-interactive-video #player videoUrl="https://example.com/session.mp4" [liveSync]="liveSync">
+</iv-interactive-video>
+<button type="button" (click)="player.syncToLive()">Sync to Live</button>
+```
+
+`IVLabsPlayer.destroy()` disconnects the configured transport when the component is
+destroyed. Replacing `liveSync` or `decisionAdapter` reinitializes the player; changing
+unrelated display inputs does not.
+
 ### Mounting to an External Element
 
 You can mount the player to an existing HTML element by providing its ID to the `targetElementId` input.
@@ -172,21 +277,26 @@ You can mount the player to an existing HTML element by providing its ID to the 
 
 ### Inputs
 
-| Name              | Type           | Description                                                          | Default     | Required |
-| :---------------- | :------------- | :------------------------------------------------------------------- | :---------- | :------- |
-| `videoUrl`        | `string`       | The URL of the video to be loaded.                                   | `undefined` | Yes      |
-| `cues`            | `CuePoint[]`   | An array of cue points for interactive events.                       | `undefined` | No       |
-| `translations`    | `Translations` | An object containing translations for the player.                    | `undefined` | No       |
-| `autoplay`        | `boolean`      | Whether the video should start playing automatically.                | `false`     | No       |
-| `loop`            | `boolean`      | Whether the video should loop.                                       | `false`     | No       |
-| `locale`          | `string`       | The locale to be used for the player.                                | `'en'`      | No       |
-| `targetElementId` | `string`       | The ID of an external HTML element where the player will be mounted. | `undefined` | No       |
+| Name                  | Type                                  | Description                                                          | Default     | Required |
+| :-------------------- | :------------------------------------ | :------------------------------------------------------------------- | :---------- | :------- |
+| `videoUrl`            | `string`                              | The URL of the video to be loaded.                                   | `undefined` | Yes      |
+| `cues`                | `CuePoint[]`                          | An array of cue points for interactive events.                       | `undefined` | No       |
+| `translations`        | `Translations`                        | An object containing translations for the player.                    | `undefined` | No       |
+| `autoplay`            | `boolean`                             | Whether the video should start playing automatically.                | `false`     | No       |
+| `loop`                | `boolean`                             | Whether the video should loop.                                       | `false`     | No       |
+| `locale`              | `string`                              | The locale to be used for the player.                                | `'en'`      | No       |
+| `targetElementId`     | `string`                              | The ID of an external HTML element where the player will be mounted. | `undefined` | No       |
+| `liveSync`            | `LiveSyncConfig`                      | Optional live-session adapter, role, and drift configuration.        | `undefined` | No       |
+| `decisionAdapter`     | `DecisionAdapter`                     | Optional decision persistence adapter.                               | `undefined` | No       |
+| `decisionAdapterType` | `PlayerConfig['decisionAdapterType']` | Built-in persistence adapter (`'memory'` or `'localStorage'`).       | `undefined` | No       |
 
 ### Outputs
 
-| Name             | Type                                                                | Description                             |
-| :--------------- | :------------------------------------------------------------------ | :-------------------------------------- |
-| `analyticsEvent` | `EventEmitter<[event: AnalyticsEvent, payload?: AnalyticsPayload]>` | Emits analytics events from the player. |
+| Name                                                                                                               | Type                                                                | Description                              |
+| :----------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------ | :--------------------------------------- |
+| `analyticsEvent`                                                                                                   | `EventEmitter<[event: AnalyticsEvent, payload?: AnalyticsPayload]>` | Emits analytics events from the player.  |
+| `roomStateChange`, `playbackSync`, `pollTally`, `analyticsUpdate`, `cueTriggered`, `nodeEntered`, `presenceUpdate` | Typed event emitters                                                | Emit corresponding live-session updates. |
+| `syncStateChange`                                                                                                  | `EventEmitter<LiveSyncStatusEvent>`                                 | Emits live transport connection status.  |
 
 ## Development
 
