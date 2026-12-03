@@ -10,7 +10,9 @@ import {
   ViewChild,
   ElementRef,
   ChangeDetectionStrategy,
+  ChangeDetectorRef,
   NgModule,
+  NgZone,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {
@@ -20,6 +22,10 @@ import {
   type Translations,
   type AnalyticsEvent,
   type AnalyticsPayload,
+  type DecisionAdapter,
+  type LiveSyncConfig,
+  type LiveSyncEvent,
+  type LiveSyncStatusEvent,
 } from '@interactive-video-labs/core';
 
 /**
@@ -78,6 +84,21 @@ export class InteractiveVideoComponent implements AfterViewInit, OnDestroy, OnCh
   @Input() targetElementId?: string;
 
   /**
+   * Optional live-session synchronization configuration.
+   */
+  @Input() liveSync?: LiveSyncConfig;
+
+  /**
+   * Optional persistence adapter for interaction decisions.
+   */
+  @Input() decisionAdapter?: DecisionAdapter;
+
+  /**
+   * Selects a built-in decision adapter when no custom adapter is provided.
+   */
+  @Input() decisionAdapterType?: PlayerConfig['decisionAdapterType'];
+
+  /**
    * Emits analytics events from the player.
    * The payload is a tuple containing the event name and the associated data.
    */
@@ -85,12 +106,47 @@ export class InteractiveVideoComponent implements AfterViewInit, OnDestroy, OnCh
     [event: AnalyticsEvent, payload?: AnalyticsPayload]
   >();
 
+  @Output() roomStateChange = new EventEmitter<
+    Extract<LiveSyncEvent, { type: 'room:state' }>['payload']
+  >();
+
+  @Output() playbackSync = new EventEmitter<
+    Extract<LiveSyncEvent, { type: 'playback:sync' }>['payload']
+  >();
+
+  @Output() pollTally = new EventEmitter<
+    Extract<LiveSyncEvent, { type: 'poll:tally' }>['payload']
+  >();
+
+  @Output() analyticsUpdate = new EventEmitter<
+    Extract<LiveSyncEvent, { type: 'analytics:updated' }>['payload']
+  >();
+
+  @Output() cueTriggered = new EventEmitter<
+    Extract<LiveSyncEvent, { type: 'cue:triggered' }>['payload']
+  >();
+
+  @Output() nodeEntered = new EventEmitter<
+    Extract<LiveSyncEvent, { type: 'node:entered' }>['payload']
+  >();
+
+  @Output() presenceUpdate = new EventEmitter<
+    Extract<LiveSyncEvent, { type: 'presence:update' }>['payload']
+  >();
+
+  @Output() syncStateChange = new EventEmitter<LiveSyncStatusEvent>();
+
   @ViewChild('playerContainer') playerContainer?: ElementRef<HTMLDivElement>;
 
   public player: IVLabsPlayer | null = null;
   public playerTargetId: string;
+  private initializationTimer?: ReturnType<typeof setTimeout>;
+  private liveSyncUnsubscribers: Array<() => void> = [];
 
-  constructor() {
+  constructor(
+    private readonly ngZone: NgZone,
+    private readonly changeDetectorRef: ChangeDetectorRef,
+  ) {
     this.playerTargetId =
       this.targetElementId || `ivlabs-player-${Math.random().toString(36).substring(2, 9)}`;
   }
@@ -98,13 +154,15 @@ export class InteractiveVideoComponent implements AfterViewInit, OnDestroy, OnCh
   ngOnChanges(changes: SimpleChanges): void {
     if (this.player) {
       const shouldReinitialize =
-        (changes['videoUrl'] && changes['videoUrl'].currentValue) ||
-        (changes['autoplay'] && changes['autoplay'].currentValue != null) ||
-        (changes['loop'] && changes['loop'].currentValue != null);
+        changes['videoUrl'] ||
+        changes['autoplay'] ||
+        changes['loop'] ||
+        changes['liveSync'] ||
+        changes['decisionAdapter'] ||
+        changes['decisionAdapterType'];
 
       if (shouldReinitialize) {
-        this.player.destroy();
-        this.player = null;
+        this.destroyPlayer();
         this.initializePlayer();
       } else {
         if (changes['cues'] && changes['cues'].currentValue) {
@@ -122,14 +180,37 @@ export class InteractiveVideoComponent implements AfterViewInit, OnDestroy, OnCh
 
   ngAfterViewInit(): void {
     // Use a timeout to ensure the view is fully initialized and the target element is in the DOM.
-    setTimeout(() => this.initializePlayer(), 0);
+    this.initializationTimer = setTimeout(() => this.initializePlayer(), 0);
   }
 
   ngOnDestroy(): void {
+    if (this.initializationTimer) {
+      clearTimeout(this.initializationTimer);
+    }
+    this.destroyPlayer();
+  }
+
+  /**
+   * Applies the most recent room snapshot immediately, even when drift is within tolerance.
+   */
+  syncToLive(): void {
+    this.player?.syncToLive();
+  }
+
+  private destroyPlayer(): void {
+    this.liveSyncUnsubscribers.forEach((unsubscribe) => unsubscribe());
+    this.liveSyncUnsubscribers = [];
     if (this.player) {
       this.player.destroy();
       this.player = null;
     }
+  }
+
+  private emitInAngular<T>(emitter: EventEmitter<T>, value: T): void {
+    this.ngZone.run(() => {
+      emitter.emit(value);
+      this.changeDetectorRef.markForCheck();
+    });
   }
 
   private initializePlayer(): void {
@@ -151,27 +232,57 @@ export class InteractiveVideoComponent implements AfterViewInit, OnDestroy, OnCh
       autoplay: this.autoplay,
       loop: this.loop,
       locale: this.locale,
+      liveSync: this.liveSync,
+      decisionAdapter: this.decisionAdapter,
+      decisionAdapterType: this.decisionAdapterType,
     };
 
     try {
       this.player = new IVLabsPlayer(targetId, playerConfig);
 
-      if (this.analyticsEvent.observed) {
-        const eventsToRegister: AnalyticsEvent[] = [
-          'PLAYER_LOADED',
-          'VIDEO_STARTED',
-          'VIDEO_PAUSED',
-          'VIDEO_ENDED',
-          'CUE_TRIGGERED',
-          'INTERACTION_COMPLETED',
-          'ERROR',
-        ];
-        eventsToRegister.forEach((event) => {
-          this.player?.on(event, (payload?: AnalyticsPayload) => {
-            this.analyticsEvent.emit([event, payload]);
-          });
+      const eventsToRegister: AnalyticsEvent[] = [
+        'PLAYER_LOADED',
+        'VIDEO_STARTED',
+        'VIDEO_PAUSED',
+        'VIDEO_ENDED',
+        'CUE_TRIGGERED',
+        'INTERACTION_COMPLETED',
+        'ERROR',
+      ];
+      eventsToRegister.forEach((event) => {
+        this.player?.on(event, (payload?: AnalyticsPayload) => {
+          this.emitInAngular(this.analyticsEvent, [event, payload]);
         });
-      }
+      });
+
+      this.liveSyncUnsubscribers.push(
+        this.player.onLiveSyncEvent((event) => {
+          switch (event.type) {
+            case 'room:state':
+              this.emitInAngular(this.roomStateChange, event.payload);
+              break;
+            case 'playback:sync':
+              this.emitInAngular(this.playbackSync, event.payload);
+              break;
+            case 'poll:tally':
+              this.emitInAngular(this.pollTally, event.payload);
+              break;
+            case 'analytics:updated':
+              this.emitInAngular(this.analyticsUpdate, event.payload);
+              break;
+            case 'cue:triggered':
+              this.emitInAngular(this.cueTriggered, event.payload);
+              break;
+            case 'node:entered':
+              this.emitInAngular(this.nodeEntered, event.payload);
+              break;
+            case 'presence:update':
+              this.emitInAngular(this.presenceUpdate, event.payload);
+              break;
+          }
+        }),
+        this.player.onLiveSyncStatus((status) => this.emitInAngular(this.syncStateChange, status)),
+      );
 
       if (this.cues) {
         this.player.loadCues(this.cues);
@@ -202,9 +313,27 @@ export class InteractiveVideoModule {
 // For backwards compatibility and to expose the component directly
 export {
   IVLabsPlayer,
+  RemoteApiDecisionAdapter,
+  WebSocketSyncTransport,
   type PlayerConfig,
   type CuePoint,
   type Translations,
   type AnalyticsEvent,
   type AnalyticsPayload,
+  type Decision,
+  type DecisionAdapter,
+  type LivePlaybackSync,
+  type LiveRoomState,
+  type LiveSyncAdapter,
+  type LiveSyncClientMessage,
+  type LiveSyncConfig,
+  type LiveSyncEvent,
+  type LiveSyncRole,
+  type LiveSyncStatus,
+  type LiveSyncStatusEvent,
+  type PlaybackProgress,
+  type RemoteApiDecisionAdapterOptions,
+  type RemoteApiSyncEvent,
+  type RemoteApiSyncOperation,
+  type WebSocketSyncTransportOptions,
 } from '@interactive-video-labs/core';
