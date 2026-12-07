@@ -1,15 +1,29 @@
 # @interactive-video-labs/angular
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/interactive-video-labs/docs/main/logo.svg" width="200px" alt="Interactive Video Labs Logo" />
+  <img src="https://interactive-video-labs.github.io/assets/logo.svg" width="200px" alt="Interactive Video Labs Logo" />
 </p>
-
 <p align="center">
   <img src="https://img.shields.io/npm/v/@interactive-video-labs/angular" alt="NPM Version" />
   <img src="https://img.shields.io/npm/l/@interactive-video-labs/angular" alt="NPM License" />
   <img src="https://img.shields.io/npm/d18m/@interactive-video-labs/angular?style=flat-square" alt="NPM Downloads" />
   <a href="https://github.com/interactive-video-labs/interactive-video-angular-wrapper/actions">
     <img src="https://github.com/interactive-video-labs/interactive-video-angular-wrapper/actions/workflows/release.yml/badge.svg" alt="Build Status" />
+  </a>
+  <a href="CODE_OF_CONDUCT.md">
+    <img src="https://img.shields.io/badge/code_of_conduct-enforced-blue.svg" alt="Code of Conduct Enforced" />
+  </a>
+  <a href="SECURITY.md">
+    <img src="https://img.shields.io/badge/security-policy-blue.svg" alt="Security Policy" />
+  </a>
+  <a href="https://github.com/interactive-video-labs/interactive-video-angular-wrapper/stargazers">
+    <img src="https://img.shields.io/github/stars/interactive-video-labs/interactive-video-angular-wrapper?style=social" alt="GitHub Stars" />
+  </a>
+  <a href="https://github.com/interactive-video-labs/interactive-video-angular-wrapper/issues">
+    <img src="https://img.shields.io/github/issues/interactive-video-labs/interactive-video-angular-wrapper" alt="Open Issues" />
+  </a>
+  <a href="https://github.com/interactive-video-labs/interactive-video-angular-wrapper/commits">
+    <img src="https://img.shields.io/github/last-commit/interactive-video-labs/interactive-video-angular-wrapper" alt="Last Commit" />
   </a>
 </p>
 
