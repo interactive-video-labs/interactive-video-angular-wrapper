@@ -55,13 +55,12 @@
   },
   "devDependencies": {
     "@analogjs/vite-plugin-angular": "^2.9.8",
-    "@angular-devkit/build-angular": "~22.2.8",
+    "@angular/build": "~22.2.8",
     "@angular/common": "~22.3.2",
     "@angular/compiler": "~22.3.2",
     "@angular/compiler-cli": "~22.3.2",
     "@angular/core": "~22.3.2",
     "@angular/platform-browser": "~22.3.2",
-    "@angular/platform-browser-dynamic": "~22.3.2",
     "@eslint/eslintrc": "^3.3.7",
     "@eslint/js": "^10.0.1",
     "@typescript-eslint/eslint-plugin": "^8.74.0",
@@ -73,7 +72,7 @@
     "prettier": "^3.10.2",
     "rimraf": "^6.1.4",
     "tsup": "^9.0.0",
-    "typescript": "5.9.3",
+    "typescript": "6.0.3",
     "vitest": "^5.1.2",
     "zone.js": "^0.16.3"
   }
