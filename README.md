@@ -35,6 +35,7 @@ This wrapper enables seamless integration of interactive video players into Angu
     - [Inputs](#inputs)
     - [Outputs](#outputs)
   - [Development](#development)
+  - [Security](#security)
   - [Contributing](#contributing)
   - [License](#license)
 
@@ -301,6 +302,13 @@ You can mount the player to an existing HTML element by providing its ID to the 
 ## Development
 
 For detailed instructions on setting up your development environment, installing dependencies, running tests, and building the project, please refer to the [DEVELOPER.md](DEVELOPER.md) file.
+
+## Security
+
+Please report suspected vulnerabilities privately using the
+[GitHub security advisory form](https://github.com/interactive-video-labs/interactive-video-angular-wrapper/security/advisories/new).
+See [SECURITY.md](SECURITY.md) for supported versions, reporting guidance, and
+security considerations.
 
 ## Contributing
 
