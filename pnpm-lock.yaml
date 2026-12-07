@@ -283,8 +283,8 @@ importers:
         specifier: ~19.0.0
         version: 19.0.7(@angular/common@19.0.7(@angular/core@19.0.7)(rxjs@7.8.2))(@angular/compiler@19.0.7)(@angular/core@19.0.7)(@angular/platform-browser@19.0.7(@angular/animations@19.0.7(@angular/core@19.0.7))(@angular/common@19.0.7(@angular/core@19.0.7)(rxjs@7.8.2))(@angular/core@19.0.7))
       '@angular/router':
-        specifier: ~19.0.0
-        version: 19.0.7(@angular/common@19.0.7(@angular/core@19.0.7)(rxjs@7.8.2))(@angular/core@19.0.7)(@angular/platform-browser@19.0.7(@angular/animations@19.0.7(@angular/core@19.0.7))(@angular/common@19.0.7(@angular/core@19.0.7)(rxjs@7.8.2))(@angular/core@19.0.7))(rxjs@7.8.2)
+        specifier: ~22.3.2
+        version: 22.3.2(@angular/common@19.0.7(@angular/core@19.0.7)(rxjs@7.8.2))(@angular/core@19.0.7)(@angular/platform-browser@19.0.7(@angular/animations@19.0.7(@angular/core@19.0.7))(@angular/common@19.0.7(@angular/core@19.0.7)(rxjs@7.8.2))(@angular/core@19.0.7))(rxjs@7.8.2)
       '@interactive-video-labs/angular':
         specifier: workspace:*
         version: link:..
@@ -663,6 +663,7 @@ packages:
   '@angular/platform-browser-dynamic@22.3.0':
     resolution: {integrity: sha512-Ri4LpCKmmZE+oIF02+69DoLHiiBmVajXjx/vnVpKEZTKzgovrf9yF4Iu8/HCcCe+kjlmAc6ldKeBihmDMoLBEg==}
     engines: {node: ^22.22.3 || ^24.15.0 || >=26.0.0}
+    deprecated: '@angular/platform-browser-dynamic is deprecated. Use `@angular/platform-browser` instead.'
     peerDependencies:
       '@angular/common': 22.3.0
       '@angular/compiler': 22.3.0
@@ -691,13 +692,13 @@ packages:
       '@angular/animations':
         optional: true
 
-  '@angular/router@19.0.7':
-    resolution: {integrity: sha512-TwJMZMBtD6xoBbq8EGuZ8Lfhwk2JLir11DUGEUEH09HRcOlHjAp6paGSGUrJLa7oG/RWObnVnouVC6O0USJfSA==}
-    engines: {node: ^18.19.1 || ^20.11.1 || >=22.0.0}
+  '@angular/router@22.3.2':
+    resolution: {integrity: sha512-0nShDfuXbor2rI4XBaPc8LrszTwH8s2rNbpEDECQ6iAJYNYH3VUXghraG0tuadL8l8O+rfuTkGXocQGaAiSKIA==}
+    engines: {node: ^22.22.3 || ^24.15.0 || >=26.0.0}
     peerDependencies:
-      '@angular/common': 19.0.7
-      '@angular/core': 19.0.7
-      '@angular/platform-browser': 19.0.7
+      '@angular/common': 22.3.2
+      '@angular/core': 22.3.2
+      '@angular/platform-browser': 22.3.2
       rxjs: ^6.5.3 || ^7.4.0
 
   '@babel/code-frame@7.29.7':
@@ -8381,7 +8382,7 @@ snapshots:
       '@angular/core': 22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2)(zone.js@0.16.3)
       tslib: 2.9.1
 
-  '@angular/router@19.0.7(@angular/common@19.0.7(@angular/core@19.0.7)(rxjs@7.8.2))(@angular/core@19.0.7)(@angular/platform-browser@19.0.7(@angular/animations@19.0.7(@angular/core@19.0.7))(@angular/common@19.0.7(@angular/core@19.0.7)(rxjs@7.8.2))(@angular/core@19.0.7))(rxjs@7.8.2)':
+  '@angular/router@22.3.2(@angular/common@19.0.7(@angular/core@19.0.7)(rxjs@7.8.2))(@angular/core@19.0.7)(@angular/platform-browser@19.0.7(@angular/animations@19.0.7(@angular/core@19.0.7))(@angular/common@19.0.7(@angular/core@19.0.7)(rxjs@7.8.2))(@angular/core@19.0.7))(rxjs@7.8.2)':
     dependencies:
       '@angular/common': 19.0.7(@angular/core@19.0.7)(rxjs@7.8.2)
       '@angular/core': 19.0.7(rxjs@7.8.2)(zone.js@0.15.1)
