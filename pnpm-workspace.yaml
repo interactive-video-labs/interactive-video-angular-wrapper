@@ -1,6 +1,11 @@
 packages:
   - '.'
   - 'examples'
+
+overrides:
+  tar: '>=8.0.2'
+  vite: '>=6.4.4'
+
 allowBuilds:
   '@parcel/watcher': true
   esbuild: true
