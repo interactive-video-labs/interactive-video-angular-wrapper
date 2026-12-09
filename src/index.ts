@@ -26,6 +26,7 @@ import {
   type LiveSyncConfig,
   type LiveSyncEvent,
   type LiveSyncStatusEvent,
+  type PlayerProtectionConfig,
 } from '@interactive-video-labs/core';
 
 /**
@@ -99,6 +100,11 @@ export class InteractiveVideoComponent implements AfterViewInit, OnDestroy, OnCh
   @Input() decisionAdapterType?: PlayerConfig['decisionAdapterType'];
 
   /**
+   * Optional client-side playback deterrents and signed-stream token refresh configuration.
+   */
+  @Input() protection?: PlayerProtectionConfig;
+
+  /**
    * Emits analytics events from the player.
    * The payload is a tuple containing the event name and the associated data.
    */
@@ -142,6 +148,7 @@ export class InteractiveVideoComponent implements AfterViewInit, OnDestroy, OnCh
   public playerTargetId: string;
   private initializationTimer?: ReturnType<typeof setTimeout>;
   private liveSyncUnsubscribers: Array<() => void> = [];
+  private playerContainerElement?: HTMLElement;
 
   constructor(
     private readonly ngZone: NgZone,
@@ -159,7 +166,8 @@ export class InteractiveVideoComponent implements AfterViewInit, OnDestroy, OnCh
         changes['loop'] ||
         changes['liveSync'] ||
         changes['decisionAdapter'] ||
-        changes['decisionAdapterType'];
+        changes['decisionAdapterType'] ||
+        changes['protection'];
 
       if (shouldReinitialize) {
         this.destroyPlayer();
@@ -203,6 +211,8 @@ export class InteractiveVideoComponent implements AfterViewInit, OnDestroy, OnCh
     if (this.player) {
       this.player.destroy();
       this.player = null;
+      this.playerContainerElement?.remove();
+      this.playerContainerElement = undefined;
     }
   }
 
@@ -235,10 +245,13 @@ export class InteractiveVideoComponent implements AfterViewInit, OnDestroy, OnCh
       liveSync: this.liveSync,
       decisionAdapter: this.decisionAdapter,
       decisionAdapterType: this.decisionAdapterType,
+      protection: this.protection,
     };
 
     try {
       this.player = new IVLabsPlayer(targetId, playerConfig);
+      this.playerContainerElement =
+        targetElement.querySelector('.ivl-player-container') ?? undefined;
 
       const eventsToRegister: AnalyticsEvent[] = [
         'PLAYER_LOADED',
@@ -331,9 +344,13 @@ export {
   type LiveSyncRole,
   type LiveSyncStatus,
   type LiveSyncStatusEvent,
+  type PlayerProtectionConfig,
   type PlaybackProgress,
   type RemoteApiDecisionAdapterOptions,
   type RemoteApiSyncEvent,
   type RemoteApiSyncOperation,
+  type StreamTokenRefreshResult,
   type WebSocketSyncTransportOptions,
 } from '@interactive-video-labs/core';
+
+export type ProtectionConfig = PlayerProtectionConfig;

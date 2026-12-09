@@ -200,6 +200,34 @@ describe('InteractiveVideoComponent live sync', () => {
     expect(coreMock.configs[1]).toMatchObject({ decisionAdapter });
   });
 
+  it('passes protection to the core player and reinitializes when protection changes', () => {
+    component.ngAfterViewInit();
+    vi.runAllTimers();
+
+    const initialPlayer = coreMock.instance;
+    const onStreamTokenExpiring = vi.fn();
+    const protection = {
+      preventContextMenu: true,
+      disableDownloadAttribute: true,
+      disablePictureInPicture: true,
+      blockSaveShortcut: true,
+      watermark: { enabled: true, text: 'viewer-1', opacity: 0.2 },
+      onStreamTokenExpiring,
+    };
+    component.protection = protection;
+    component.ngOnChanges({
+      protection: new SimpleChange(undefined, protection, false),
+    });
+
+    expect(initialPlayer?.destroy).toHaveBeenCalledOnce();
+    expect(coreMock.configs[1]).toMatchObject({ protection });
+    expect(coreMock.configs).toHaveLength(2);
+
+    component.cues = [];
+    component.ngOnChanges({ cues: new SimpleChange(undefined, [], false) });
+    expect(coreMock.configs).toHaveLength(2);
+  });
+
   it('unsubscribes from live events and destroys the player', () => {
     component.ngAfterViewInit();
     vi.runAllTimers();

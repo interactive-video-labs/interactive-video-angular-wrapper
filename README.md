@@ -44,6 +44,7 @@ This wrapper enables seamless integration of interactive video players into Angu
     - [With Translations](#with-translations)
     - [With Analytics Events](#with-analytics-events)
     - [With Live Session Sync](#with-live-session-sync)
+    - [With Playback Protection](#with-playback-protection)
     - [Mounting to an External Element](#mounting-to-an-external-element)
   - [API Reference](#api-reference)
     - [Inputs](#inputs)
@@ -276,6 +277,56 @@ Call the component API from a template reference for manual recovery:
 destroyed. Replacing `liveSync` or `decisionAdapter` reinitializes the player; changing
 unrelated display inputs does not.
 
+### With Playback Protection
+
+Pass the core `ProtectionConfig` through the `protection` input to enable client-side deterrents
+and refresh signed stream URLs before they expire:
+
+```typescript
+import { Component } from '@angular/core';
+import { InteractiveVideoComponent, type ProtectionConfig } from '@interactive-video-labs/angular';
+
+@Component({
+  selector: 'app-protected-lesson',
+  standalone: true,
+  imports: [InteractiveVideoComponent],
+  template: `
+    <iv-interactive-video [videoUrl]="videoUrl" [protection]="protection"></iv-interactive-video>
+  `,
+})
+export class ProtectedLessonComponent {
+  videoUrl = 'https://cdn.example.com/streams/lesson-1/master.m3u8?token=initial';
+
+  protection: ProtectionConfig = {
+    preventContextMenu: true,
+    disableDownloadAttribute: true,
+    disablePictureInPicture: true,
+    blockSaveShortcut: true,
+    watermark: {
+      enabled: true,
+      text: 'user_1042 • session_89a',
+      opacity: 0.15,
+    },
+    expiresAt: Date.now() + 5 * 60 * 1000,
+    refreshBeforeExpiryMs: 30_000,
+    onStreamTokenExpiring: async () => {
+      const response = await fetch('/api/ivl/stream-token');
+      const { signedUrl, expiresAt } = await response.json();
+      return { signedUrl, expiresAt };
+    },
+  };
+}
+```
+
+`ProtectionConfig` is also exported as `PlayerProtectionConfig` to match the core API.
+Token refresh requires `expiresAt`; callbacks may return a new signed URL string or an object
+containing `signedUrl` and the next `expiresAt`. Replacing `protection` reinitializes the player,
+while unrelated input changes do not.
+
+These browser-side controls are deterrents, not DRM: they cannot prevent screen recording or
+guarantee that media cannot be extracted. Enforce access on the server by issuing short-lived,
+authorized signed URLs and validating each token when serving the stream.
+
 ### Mounting to an External Element
 
 You can mount the player to an existing HTML element by providing its ID to the `targetElementId` input.
@@ -304,6 +355,7 @@ You can mount the player to an existing HTML element by providing its ID to the 
 | `liveSync`            | `LiveSyncConfig`                      | Optional live-session adapter, role, and drift configuration.        | `undefined` | No       |
 | `decisionAdapter`     | `DecisionAdapter`                     | Optional decision persistence adapter.                               | `undefined` | No       |
 | `decisionAdapterType` | `PlayerConfig['decisionAdapterType']` | Built-in persistence adapter (`'memory'` or `'localStorage'`).       | `undefined` | No       |
+| `protection`          | `ProtectionConfig`                    | Client-side playback deterrents and signed-stream token refresh.     | `undefined` | No       |
 
 ### Outputs
 
