@@ -1,3 +1,12 @@
+## v0.3.2 2026-12-12
+
+### Changed
+
+- Merge pull request #186 from taj54/main
+- Refactor code structure for improved readability and maintainability
+- //github.com/taj54/interactive-video-angular-wrapper
+- update pnpm version to 12.29.0 in workflows and package files
+
 ## v0.3.1 2026-12-09
 
 ### Added
