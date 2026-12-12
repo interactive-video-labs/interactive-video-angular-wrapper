@@ -1,3 +1,63 @@
+## v0.3.1 2026-12-09
+
+### Added
+
+- add playback protection feature with configuration options
+
+### Changed
+
+- Merge pull request #184 from taj54/main
+- Merge pull request #183 from taj54/main
+- enhance tag and release workflow to support manual triggers and skip patch releases
+- Merge pull request #180 from taj54/main
+- update rimraf version in pnpm workspace overrides to >=6.1.4
+- update dependency overrides for webpack and related packages
+- Merge pull request #179 from taj54/main
+- update package overrides in pnpm-lock.yaml and pnpm-workspace.yaml to latest versions
+- Merge pull request #178 from taj54/main
+- update package overrides in pnpm-workspace.yaml to latest versions
+- Merge pull request #177 from taj54/main
+- update package overrides in pnpm-workspace.yaml to latest versions
+- Merge pull request #176 from taj54/main
+- //github.com/taj54/interactive-video-angular-wrapper
+- update package overrides for tar and vite versions
+- Merge pull request #174 from taj54/main
+- //github.com/taj54/interactive-video-angular-wrapper
+- Refactor code structure for improved readability and maintainability
+- Merge pull request #173 from interactive-video-labs/alert-autofix-1
+- Workflow does not contain permissions
+- Merge pull request #168 from interactive-video-labs/dependabot/npm_and_yarn/zone.js-0.16.3
+- bump zone.js from 0.15.1 to 0.16.3
+- Merge pull request #170 from interactive-video-labs/dependabot/npm_and_yarn/angular/animations-22.3.2
+- bump @angular/animations from 19.0.7 to 22.3.2
+- Merge pull request #169 from interactive-video-labs/dependabot/npm_and_yarn/angular/core-22.3.2
+- bump @angular/core from 19.0.7 to 22.3.2
+- Merge pull request #167 from interactive-video-labs/dependabot/npm_and_yarn/angular/forms-22.3.2
+- Merge pull request #165 from interactive-video-labs/dependabot/npm_and_yarn/angular/platform-browser-dynamic-22.3.2
+- bump @angular/forms from 19.0.7 to 22.3.2
+- bump @angular/platform-browser-dynamic
+- Merge pull request #166 from interactive-video-labs/dependabot/npm_and_yarn/angular/platform-browser-22.3.2
+- bump @angular/platform-browser from 19.0.7 to 22.3.2
+- Merge pull request #171 from interactive-video-labs/dependabot/npm_and_yarn/cross-spawn-7.1.2
+- Merge pull request #164 from interactive-video-labs/dependabot/npm_and_yarn/angular/common-22.3.2
+- bump @angular/common from 19.0.7 to 22.3.2
+- Merge pull request #172 from interactive-video-labs/dependabot/npm_and_yarn/node-forge-1.4.4
+- Merge pull request #163 from interactive-video-labs/dependabot/npm_and_yarn/angular/compiler-22.3.2
+- bump @angular/compiler from 19.0.7 to 22.3.2
+- bump node-forge from 1.4.3 to 1.4.4
+- bump cross-spawn from 7.0.6 to 7.1.2
+- Merge pull request #162 from interactive-video-labs/dependabot/npm_and_yarn/angular/router-22.3.2
+- bump @angular/router from 19.0.7 to 22.3.2
+- Update Dependabot configuration for npm and GitHub Actions
+- Merge pull request #160 from taj54/main
+- update logo source and add additional badges to README
+- Merge pull request #159 from taj54/main
+- add security policy and reporting guidelines to README and create SECURITY.md
+- Merge pull request #158 from taj54/main
+- remove Renovate configuration file
+- Merge pull request #157 from interactive-video-labs/renovate/pnpm-12.x
+- update pnpm to v12.26.0
+
 ## v0.3.0 2026-12-03
 
 ### Added
