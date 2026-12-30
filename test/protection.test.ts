@@ -48,7 +48,9 @@ describe('InteractiveVideoComponent protection', () => {
     await vi.advanceTimersByTimeAsync(0);
 
     const container = document.getElementById(component.playerTargetId);
-    const video = container?.querySelector('video');
+    const video = container?.querySelector<HTMLVideoElement & { controlsList?: DOMTokenList }>(
+      'video',
+    );
     const watermark = container?.querySelector<HTMLElement>('.ivl-player-watermark');
     expect(video).not.toBeNull();
     expect(String(video?.controlsList)).toBe('nodownload');
@@ -58,10 +60,14 @@ describe('InteractiveVideoComponent protection', () => {
 
     video!.load = vi.fn();
     await vi.advanceTimersByTimeAsync(50);
-    expect(onStreamTokenExpiring).toHaveBeenCalledWith({
-      videoUrl: 'https://example.com/lesson.mp4',
-      expiresAt,
-    });
+    expect(onStreamTokenExpiring).toHaveBeenCalledWith(
+      expect.objectContaining({
+        videoUrl: 'https://example.com/lesson.mp4',
+        expiresAt,
+        reason: 'expiring',
+        currentTime: 0,
+      }),
+    );
 
     const protectedEvent = new MouseEvent('contextmenu', { bubbles: true, cancelable: true });
     video?.dispatchEvent(protectedEvent);

@@ -1,6 +1,6 @@
 {
   "name": "@interactive-video-labs/angular",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "type": "module",
   "description": "Thin Angular wrapper for the @interactive-video-labs/core engine. Enables cue-based interactive video playback in Angular applications.",
   "main": "dist/index.cjs",
@@ -17,8 +17,8 @@
     "dist"
   ],
   "scripts": {
-    "build": "tsup",
-    "dev": "tsup  --watch",
+    "build": "pnpm clean && ngc -p tsconfig.build.json && tsup",
+    "dev": "ngc -p tsconfig.build.json --watch",
     "test": "vitest run",
     "clean": "rimraf dist",
     "lint": "eslint . --ext .ts",
@@ -34,7 +34,10 @@
     "cue-points",
     ""
   ],
-  "author": "Taj",
+  "author": {
+    "name": "Taj",
+    "email": "tajulislamj200@gmail.com"
+  },
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -48,7 +51,7 @@
   "peerDependencies": {
     "@angular/common": "~19.0.0 || ~19.2.0 || ~20.1.0 || ~20.2.0 || ~20.3.0 || ~21.0.0 || ~21.2.0 || ~22.2.0 || ~22.3.0",
     "@angular/core": "~19.0.0 || ~19.2.0 || ~20.1.0 || ~20.2.0 || ~20.3.0 || ~21.0.0 || ~21.2.0 || ~22.2.0 || ~22.3.0",
-    "@interactive-video-labs/core": "^0.3.4"
+    "@interactive-video-labs/core": "^0.4.0"
   },
   "dependencies": {
     "tslib": "^2.9.1"
@@ -56,20 +59,21 @@
   "devDependencies": {
     "@analogjs/vite-plugin-angular": "^2.9.8",
     "@angular/build": "~22.2.8",
-    "@angular/common": "~22.3.3",
-    "@angular/compiler": "~22.3.3",
-    "@angular/compiler-cli": "~22.3.3",
-    "@angular/core": "~22.3.3",
-    "@angular/platform-browser": "~22.3.3",
+    "@angular/common": "~22.3.4",
+    "@angular/compiler": "~22.3.4",
+    "@angular/compiler-cli": "~22.3.4",
+    "@angular/core": "~22.3.4",
+    "@angular/platform-browser": "~22.3.4",
+    "@angular/platform-browser-dynamic": "^22.3.4",
     "@eslint/eslintrc": "^3.3.7",
     "@eslint/js": "^10.0.1",
-    "@typescript-eslint/eslint-plugin": "^8.75.0",
-    "@typescript-eslint/parser": "^8.75.0",
+    "@typescript-eslint/eslint-plugin": "^8.79.0",
+    "@typescript-eslint/parser": "^8.79.0",
     "eslint": "^10.17.0",
     "eslint-config-prettier": "^10.2.0",
     "eslint-plugin-prettier": "^5.5.7",
-    "jsdom": "^31.2.0",
-    "prettier": "^3.10.2",
+    "jsdom": "^31.3.0",
+    "prettier": "^3.10.3",
     "rimraf": "^6.1.4",
     "tsup": "^9.0.0",
     "typescript": "6.0.3",
