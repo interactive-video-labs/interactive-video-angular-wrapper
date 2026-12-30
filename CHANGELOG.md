@@ -1,3 +1,25 @@
+## v0.4.0 — 2026-12-30
+
+### ✨ Features
+
+- **angular:** support new protection options and avoid hook-only recreations (`ab6e85b`)
+
+### 🐛 Bug Fixes
+
+- **build,examples:** compile library with ngc and fix Angular 22 rendering (`471bc60`)
+
+### 🔧 Chores & Dependencies
+
+- workflow versions updated (`738bfb1`)
+- **deps:** bump taj54/universal-version-bump from 1.7.0 to 1.7.2 (`f924e19`)
+
+### 📝 Other Changes
+
+- Merge pull request #191 from taj54/main (`d51f9e5`)
+- main' into main (`a630fce`)
+- Merge pull request #190 from taj54/main (`3a93655`)
+- Merge pull request #189 from interactive-video-labs/dependabot/github_actions/taj54/universal-version-bump-1.7.2 (`abd4947`)
+
 ## v0.3.2 2026-12-12
 
 ### Changed
