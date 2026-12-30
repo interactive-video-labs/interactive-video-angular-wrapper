@@ -17,6 +17,7 @@ import { NgIf } from '@angular/common';
 
 import {
   IVLabsPlayer,
+  type CdnCandidate,
   type PlayerConfig,
   type CuePoint,
   type Translations,
@@ -104,6 +105,8 @@ export class InteractiveVideoComponent implements AfterViewInit, OnDestroy, OnCh
 
   private playerContainerElement?: HTMLElement;
 
+  private latestProtection?: PlayerProtectionConfig;
+
   constructor(
     private readonly ngZone: NgZone,
     private readonly changeDetectorRef: ChangeDetectorRef,
@@ -113,6 +116,22 @@ export class InteractiveVideoComponent implements AfterViewInit, OnDestroy, OnCh
   }
 
   ngOnChanges(changes: SimpleChanges): void {
+    const protectionChange = changes['protection'];
+    let protectionStructureChanged = false;
+
+    if (protectionChange) {
+      const previousProtection =
+        (protectionChange.previousValue as PlayerProtectionConfig | undefined) ??
+        this.latestProtection;
+      const nextProtection = protectionChange.currentValue as PlayerProtectionConfig | undefined;
+
+      this.latestProtection = nextProtection;
+      protectionStructureChanged = this.hasProtectionStructureChanged(
+        previousProtection,
+        nextProtection,
+      );
+    }
+
     if (!this.player) {
       return;
     }
@@ -124,7 +143,7 @@ export class InteractiveVideoComponent implements AfterViewInit, OnDestroy, OnCh
       changes['liveSync'] ||
       changes['decisionAdapter'] ||
       changes['decisionAdapterType'] ||
-      changes['protection'];
+      protectionStructureChanged;
 
     if (shouldReinitialize) {
       this.destroyPlayer();
@@ -152,8 +171,10 @@ export class InteractiveVideoComponent implements AfterViewInit, OnDestroy, OnCh
   ngOnDestroy(): void {
     if (this.initializationTimer) {
       clearTimeout(this.initializationTimer);
+      this.initializationTimer = undefined;
     }
 
+    this.latestProtection = undefined;
     this.destroyPlayer();
   }
 
@@ -185,6 +206,103 @@ export class InteractiveVideoComponent implements AfterViewInit, OnDestroy, OnCh
     });
   }
 
+  private normalizeTimestamp(value?: number | Date): number | undefined {
+    if (value instanceof Date) {
+      return value.getTime();
+    }
+
+    return value;
+  }
+
+  private areFallbackUrlsEqual(prev?: CdnCandidate[], next?: CdnCandidate[]): boolean {
+    if (prev === next) {
+      return true;
+    }
+
+    if (!prev || !next || prev.length !== next.length) {
+      return false;
+    }
+
+    return prev.every((candidate, index) => {
+      const other = next[index];
+      return (
+        candidate.id === other.id &&
+        candidate.url === other.url &&
+        this.normalizeTimestamp(candidate.expiresAt) === this.normalizeTimestamp(other.expiresAt)
+      );
+    });
+  }
+
+  private hasProtectionStructureChanged(
+    prev?: PlayerProtectionConfig,
+    next?: PlayerProtectionConfig,
+  ): boolean {
+    if (prev === next) {
+      return false;
+    }
+
+    if (!prev || !next) {
+      return true;
+    }
+
+    const watermarkChanged =
+      prev.watermark?.enabled !== next.watermark?.enabled ||
+      prev.watermark?.text !== next.watermark?.text ||
+      prev.watermark?.opacity !== next.watermark?.opacity;
+
+    const hookPresenceChanged =
+      Boolean(prev.onStreamTokenExpiring) !== Boolean(next.onStreamTokenExpiring) ||
+      Boolean(prev.resolveMediaRequest) !== Boolean(next.resolveMediaRequest) ||
+      Boolean(prev.onProtectionEvent) !== Boolean(next.onProtectionEvent);
+
+    return (
+      prev.preventContextMenu !== next.preventContextMenu ||
+      prev.disableDownloadAttribute !== next.disableDownloadAttribute ||
+      prev.disablePictureInPicture !== next.disablePictureInPicture ||
+      prev.blockSaveShortcut !== next.blockSaveShortcut ||
+      watermarkChanged ||
+      this.normalizeTimestamp(prev.expiresAt) !== this.normalizeTimestamp(next.expiresAt) ||
+      prev.refreshBeforeExpiryMs !== next.refreshBeforeExpiryMs ||
+      prev.prefetchLeadMs !== next.prefetchLeadMs ||
+      prev.cdnCooldownMs !== next.cdnCooldownMs ||
+      prev.maxUnauthorizedRetries !== next.maxUnauthorizedRetries ||
+      !this.areFallbackUrlsEqual(prev.fallbackUrls, next.fallbackUrls) ||
+      hookPresenceChanged
+    );
+  }
+
+  private buildProtectionConfig(
+    protection?: PlayerProtectionConfig,
+  ): PlayerProtectionConfig | undefined {
+    if (!protection) {
+      return undefined;
+    }
+
+    const wrapped: PlayerProtectionConfig = { ...protection };
+
+    if (protection.onStreamTokenExpiring) {
+      wrapped.onStreamTokenExpiring = (context) => {
+        const handler = this.latestProtection?.onStreamTokenExpiring;
+        return handler ? handler(context) : context.videoUrl;
+      };
+    }
+
+    if (protection.resolveMediaRequest) {
+      wrapped.resolveMediaRequest = (context) => {
+        const handler = this.latestProtection?.resolveMediaRequest;
+        return handler ? handler(context) : undefined;
+      };
+    }
+
+    if (protection.onProtectionEvent) {
+      wrapped.onProtectionEvent = (event) => {
+        this.latestProtection?.onProtectionEvent?.(event);
+      };
+    }
+
+    return wrapped;
+  }
+
   private initializePlayer(): void {
     if (this.player) {
       return;
@@ -199,6 +317,8 @@ export class InteractiveVideoComponent implements AfterViewInit, OnDestroy, OnCh
       return;
     }
 
+    this.latestProtection = this.protection;
+
     const playerConfig: PlayerConfig = {
       videoUrl: this.videoUrl,
       autoplay: this.autoplay,
@@ -207,7 +327,7 @@ export class InteractiveVideoComponent implements AfterViewInit, OnDestroy, OnCh
       liveSync: this.liveSync,
       decisionAdapter: this.decisionAdapter,
       decisionAdapterType: this.decisionAdapterType,
-      protection: this.protection,
+      protection: this.buildProtectionConfig(this.protection),
     };
 
     try {

@@ -6,9 +6,15 @@ import {
   InteractiveVideoComponent,
   type AnalyticsEvent,
   type AnalyticsPayload,
+  type CdnCandidate,
   type CuePoint,
+  type MediaRequestContext,
+  type MediaRequestOverride,
   type PlayerConfig,
-  type PlayerProtectionConfig,
+  type ProtectionConfig,
+  type ProtectionEvent,
+  type StreamTokenRefreshContext,
+  type StreamTokenRefreshResult,
   type Translations,
 } from '../dist';
 
@@ -20,7 +26,7 @@ interface RemotePlayerConfig extends Omit<Partial<PlayerConfig>, 'translations'>
   videoUrl?: string;
   cues?: CuePoint[];
   translations?: Translations | LocaleTranslationsMap;
-  protection?: PlayerProtectionConfig;
+  protection?: ProtectionConfig;
 }
 
 @Component({
@@ -48,9 +54,12 @@ interface RemotePlayerConfig extends Omit<Partial<PlayerConfig>, 'translations'>
             [autoplay]="playerConfig.autoplay ?? false"
             [loop]="playerConfig.loop ?? false"
             [locale]="playerConfig.locale ?? 'en'"
-            [protection]="playerConfig.protection"
+            [protection]="protectionConfig()"
             (analyticsEvent)="onAnalyticsEvent($event)"
           />
+          @if (lastProtectionEvent(); as event) {
+            <p>Last protection event: {{ event.type }}</p>
+          }
         } @else {
           <p role="alert">The remote configuration does not contain a video URL.</p>
         }
@@ -64,6 +73,29 @@ export class AppComponent implements OnInit {
   readonly config = signal<RemotePlayerConfig | null>(null);
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
+  readonly lastProtectionEvent = signal<ProtectionEvent | null>(null);
+
+  readonly protectionConfig = computed<ProtectionConfig | undefined>(() => {
+    const current = this.config();
+    const baseProtection = current?.protection;
+
+    if (!current?.videoUrl && !baseProtection) {
+      return undefined;
+    }
+
+    const fallbackUrls: CdnCandidate[] = baseProtection?.fallbackUrls ?? [];
+
+    return {
+      ...baseProtection,
+      prefetchLeadMs: baseProtection?.prefetchLeadMs ?? 15_000,
+      cdnCooldownMs: baseProtection?.cdnCooldownMs ?? 30_000,
+      maxUnauthorizedRetries: baseProtection?.maxUnauthorizedRetries ?? 2,
+      fallbackUrls,
+      onStreamTokenExpiring: (context) => this.onStreamTokenExpiring(context),
+      resolveMediaRequest: (context) => this.resolveMediaRequest(context),
+      onProtectionEvent: (event) => this.onProtectionEvent(event),
+    };
+  });
 
   readonly activeTranslations = computed<Translations | undefined>(() => {
     const current = this.config();
@@ -105,5 +137,27 @@ export class AppComponent implements OnInit {
     const [eventName, payload] = event;
 
     console.log('Analytics Event:', eventName, payload);
+  }
+
+  private async onStreamTokenExpiring(
+    context: StreamTokenRefreshContext,
+  ): Promise<StreamTokenRefreshResult> {
+    console.log('Stream token refresh requested:', context.reason, context);
+
+    // In production, call your backend to mint a fresh signed URL and optional fallback CDNs.
+    return {
+      signedUrl: context.videoUrl,
+      fallbackUrls: this.config()?.protection?.fallbackUrls,
+    };
+  }
+
+  private resolveMediaRequest(context: MediaRequestContext): MediaRequestOverride | void {
+    // In production, return custom headers, credentials, or a rewritten URL per request.
+    console.debug('Resolving media request:', context.kind, context.url, context.attempt);
+  }
+
+  private onProtectionEvent(event: ProtectionEvent): void {
+    console.log('Protection Event:', event.type, event.detail);
+    this.lastProtectionEvent.set(event);
   }
 }
