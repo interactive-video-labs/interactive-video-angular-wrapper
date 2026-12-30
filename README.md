@@ -279,12 +279,21 @@ unrelated display inputs does not.
 
 ### With Playback Protection
 
-Pass the core `ProtectionConfig` through the `protection` input to enable client-side deterrents
-and refresh signed stream URLs before they expire:
+Pass the core `ProtectionConfig` through the `protection` input to enable client-side deterrents,
+signed-stream pre-refresh, multi-CDN failover, `401`/`403` recovery, and media request hooks:
 
 ```typescript
 import { Component } from '@angular/core';
-import { InteractiveVideoComponent, type ProtectionConfig } from '@interactive-video-labs/angular';
+import {
+  InteractiveVideoComponent,
+  type CdnCandidate,
+  type MediaRequestContext,
+  type MediaRequestOverride,
+  type ProtectionConfig,
+  type ProtectionEvent,
+  type StreamTokenRefreshContext,
+  type StreamTokenRefreshResult,
+} from '@interactive-video-labs/angular';
 
 @Component({
   selector: 'app-protected-lesson',
@@ -295,7 +304,11 @@ import { InteractiveVideoComponent, type ProtectionConfig } from '@interactive-v
   `,
 })
 export class ProtectedLessonComponent {
-  videoUrl = 'https://cdn.example.com/streams/lesson-1/master.m3u8?token=initial';
+  videoUrl = 'https://cdn-primary.example.com/streams/lesson-1/master.m3u8?token=initial';
+
+  fallbackUrls: CdnCandidate[] = [
+    { id: 'cdn-backup', url: 'https://cdn-backup.example.com/streams/lesson-1/master.m3u8' },
+  ];
 
   protection: ProtectionConfig = {
     preventContextMenu: true,
@@ -309,19 +322,44 @@ export class ProtectedLessonComponent {
     },
     expiresAt: Date.now() + 5 * 60 * 1000,
     refreshBeforeExpiryMs: 30_000,
-    onStreamTokenExpiring: async () => {
-      const response = await fetch('/api/ivl/stream-token');
-      const { signedUrl, expiresAt } = await response.json();
-      return { signedUrl, expiresAt };
+    prefetchLeadMs: 15_000,
+    fallbackUrls: this.fallbackUrls,
+    cdnCooldownMs: 30_000,
+    maxUnauthorizedRetries: 2,
+    onStreamTokenExpiring: async (
+      context: StreamTokenRefreshContext,
+    ): Promise<StreamTokenRefreshResult> => {
+      const response = await fetch('/api/ivl/stream-token', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ reason: context.reason, failedUrl: context.failedUrl }),
+      });
+      const { signedUrl, expiresAt, fallbackUrls } = await response.json();
+      return { signedUrl, expiresAt, fallbackUrls };
+    },
+    resolveMediaRequest: (context: MediaRequestContext): MediaRequestOverride | void => {
+      return {
+        url: context.url,
+        credentials: 'include',
+      };
+    },
+    onProtectionEvent: (event: ProtectionEvent): void => {
+      console.log('Protection event:', event.type, event.detail);
     },
   };
 }
 ```
 
-`ProtectionConfig` is also exported as `PlayerProtectionConfig` to match the core API.
+`ProtectionConfig` is also exported as `PlayerProtectionConfig` to match the core API, along with
+`CdnCandidate`, `RefreshReason`, `StreamTokenRefreshContext`, `StreamTokenRefreshResult`,
+`MediaRequestKind`, `MediaRequestContext`, `MediaRequestOverride`, `ProtectionEventType`, and
+`ProtectionEvent`.
+
 Token refresh requires `expiresAt`; callbacks may return a new signed URL string or an object
-containing `signedUrl` and the next `expiresAt`. Replacing `protection` reinitializes the player,
-while unrelated input changes do not.
+containing `signedUrl`, optional `expiresAt`, and optional `fallbackUrls`. Updating only callback
+references (`onStreamTokenExpiring`, `resolveMediaRequest`, `onProtectionEvent`) delegates to the
+latest function without destroying and recreating `IVLabsPlayer`. Changing structural protection
+options (or adding/removing a hook) reinitializes the player.
 
 These browser-side controls are deterrents, not DRM: they cannot prevent screen recording or
 guarantee that media cannot be extracted. Enforce access on the server by issuing short-lived,
