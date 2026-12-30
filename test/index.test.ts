@@ -220,7 +220,23 @@ describe('InteractiveVideoComponent live sync', () => {
     });
 
     expect(initialPlayer?.destroy).toHaveBeenCalledOnce();
-    expect(coreMock.configs[1]).toMatchObject({ protection });
+    expect(coreMock.configs[1]).toMatchObject({
+      protection: {
+        preventContextMenu: true,
+        disableDownloadAttribute: true,
+        disablePictureInPicture: true,
+        blockSaveShortcut: true,
+        watermark: { enabled: true, text: 'viewer-1', opacity: 0.2 },
+        onStreamTokenExpiring: expect.any(Function),
+      },
+    });
+    const refreshContext = {
+      videoUrl: 'https://example.com/lesson.mp4',
+      reason: 'expiring' as const,
+      currentTime: 0,
+    };
+    coreMock.configs[1].protection?.onStreamTokenExpiring?.(refreshContext);
+    expect(onStreamTokenExpiring).toHaveBeenCalledWith(refreshContext);
     expect(coreMock.configs).toHaveLength(2);
 
     component.cues = [];

@@ -25,3 +25,6 @@ allowBuilds:
   esbuild: true
   lmdb: true
   msgpackr-extract: true
+
+minimumReleaseAgeExclude:
+  - '@interactive-video-labs/core@0.4.0'
